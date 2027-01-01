@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>POS styles</title>
+<style id="fonts">/*FONTS*/</style>
+<style>
+*, *::before, *::after { box-sizing: border-box; } html, body { height: 100%; margin: 0; } h1, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
+body { display: grid; grid-template-columns: 316px minmax(0, 1fr); background: #d9dee6; color: #17202c; font: 400 14.5px/1.6 Figtree, 'Kantumruy Pro', system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; } :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+aside { display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 1px solid #c6cdd8; } .scroll { flex: 1; overflow: auto; padding: 18px; display: grid; align-content: start; gap: 19px; scrollbar-width: thin; }
+h1 { font-size: 20px; line-height: 1.5; } legend { margin-bottom: 6px; font-weight: 650; } .hint { color: #4d5a6d; font-size: 13.5px; }
+.set { display: flex; flex-wrap: wrap; gap: 6px; } .set button { flex: 1 1 auto; min-height: 40px; padding: 3px 11px; border: 1.5px solid #cbd2dd; border-radius: 9px; background: #fff; } .set button:hover { border-color: #75839a; } .set [aria-pressed='true'] { border-color: #1d4ed8; background: #e9f0ff; color: #12337f; font-weight: 600; }
+.pair button { flex-basis: 46%; } .col { display: grid; } .col button { text-align: left; padding-block: 6px; } .col small { display: block; color: #4d5a6d; font-size: 13px; font-weight: 400; line-height: 1.45; }
+.dots button { display: flex; align-items: center; gap: 8px; flex-basis: 46%; } .dots i { width: 18px; height: 18px; border-radius: 50%; }
+.part { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; } .part + .part { margin-top: 7px; } .part > button { padding: 5px 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #b2bccb; } .num button { flex: 1 1 0; padding-inline: 4px; }
+.foot { padding: 12px 18px; border-top: 1px solid #cbd2dd; display: grid; gap: 8px; } .foot button, .solid { min-height: 44px; padding: 3px 16px; border: 0; border-radius: 10px; background: #17202c; color: #fff; font-weight: 600; white-space: nowrap; } .pairview .cust { display: block; } .cust { display: none; } .foot button:hover { background: #2c3b50; } .solid.blue { background: #1d4ed8; }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .top { display: flex; align-items: center; gap: 8px 12px; padding: 9px 14px; background: #fff; border-bottom: 1px solid #cbd2dd; } .top .set { flex-wrap: nowrap; } .top .set button { white-space: nowrap; } .end { margin-left: auto; }
+.tabs { display: flex; flex-wrap: wrap; padding: 0 10px; background: #fff; border-bottom: 1px solid #cbd2dd; overflow-x: auto; scrollbar-width: none; } .tabs button { flex: none; min-height: 38px; padding: 3px 13px; border: 0; background: none; white-space: nowrap; } .word { padding-left: 104px; font-size: 13px; line-height: 1.5; } .cap { position: absolute; margin: 0; color: #42505f; font-size: 13.5px; font-weight: 600; display: none; } .pairview .cap { display: block; } .tabs [aria-pressed='true'] { box-shadow: inset 0 -3px #1d4ed8; color: #12337f; font-weight: 600; }
+.part + .word + .part { margin-top: 7px; } .view { position: relative; flex: 1; min-height: 0; overflow: hidden; } iframe { position: absolute; left: 50%; top: 0; border: 0; background: #fff; transform-origin: 0 0; } .device iframe { border-radius: 24px; box-shadow: 0 0 0 10px #14110f, 0 20px 50px rgb(20 32 51 / .3); }
+#tune, #done { display: none; }
+@media (max-width: 860px) { body { display: flex; flex-direction: column; } main { flex: 1; } aside { position: fixed; z-index: 5; inset: 0; visibility: hidden; translate: 0 100%; transition: translate .3s, visibility .3s; } body.tune aside { visibility: visible; translate: 0 0; } .size, #play { display: none !important; } .tabs { flex-wrap: nowrap; } .tabs button { min-height: 44px; } #tune, #done { display: block; } .top { gap: 6px; padding: 8px; } }
+@media (prefers-reduced-motion: reduce) { aside { transition: none !important; } }
+</style>
+</head>
+<body>
+<aside aria-label="Choices"><div class="scroll" id="panel"></div><div class="foot"><button id="done"></button><button id="copy"></button></div></aside>
+<main><div class="top"><div class="set" data-k="mode"></div><div class="set size" data-k="size"></div><button class="solid blue end" id="play"></button><div class="set" data-k="lang"></div><button class="solid end" id="tune"></button></div><div class="tabs" data-k="route"></div><div class="view"><iframe class="tillframe" title="Till"></iframe><iframe class="cust" title="Customer screen"></iframe><p class="cap a"></p><p class="cap b"></p></div></main>
+<script id="stage" type="application/json">/*STAGE*/</script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s), view = $('.view'), frame = $('.tillframe'), cust = $('.cust');
+const T = {
+    trade: [['How you sell', 'របៀបលក់'], { restaurant: ['Restaurant', 'ភោជនីយដ្ឋាន', 'Orders on tables, kitchen', 'កុម្ម៉ង់តាមតុ មានផ្ទះបាយ'], cafe: ['Café', 'ហាងកាហ្វេ', 'Quick: order, pay, make', 'លក់រហ័ស៖ កុម្ម៉ង់ បង់ ធ្វើ'], mart: ['Mini mart', 'ម៉ាត', 'Scan barcodes, weigh', 'ស្កេន barcode និងថ្លឹង'], clothes: ['Clothes shop', 'ហាងសម្លៀកបំពាក់', 'Scan, then choose a size', 'ស្កេន រួចជ្រើសទំហំ'] }],
+    look: [['Look', 'រចនាប័ទ្ម'], { warm: ['Workshop', 'Workshop', 'Warm grey, thin lines', 'ប្រផេះក្ដៅ បន្ទាត់ស្ដើង'], ledger: ['Ledger', 'Ledger', 'Straight corners, clean lines', 'ជ្រុងត្រង់ បន្ទាត់ស្អាត'], soft: ['Soft', 'Soft', 'Large round corners', 'ជ្រុងមូលធំ'], band: ['Band', 'Band', 'Cool grey, firm', 'ប្រផេះត្រជាក់ រឹងមាំ'] }],
+    tone: [['Colour', 'ពណ៌'], { clay: ['Clay', 'ដីឥដ្ឋ', '#c2410c'], leaf: ['Leaf', 'ស្លឹកឈើ', '#2c6e3f'], ocean: ['Ocean', 'សមុទ្រ', '#1a5fb4'], teal: ['Teal', 'ខៀវបៃតង', '#0b6e6e'], plum: ['Plum', 'ស្វាយ', '#86307a'], graphite: ['Graphite', 'ខ្មៅដៃ', '#2f343c'] }],
+    photos: [['Pictures', 'រូបភាព'], { real: ['Photos', 'រូបថតពិត'], drawn: ['Drawings', 'រូបគំនូរ'] }],
+    font: [['Font', 'អក្សរ'], { clear: ['Clear', 'ច្បាស់'], friendly: ['Friendly', 'រាក់ទាក់'], paper: ['Paper', 'ដូចសៀវភៅ'] }],
+    motion: [['Animation', 'Animation'], { off: ['None', 'គ្មាន'], calm: ['Calm', 'ស្ងប់'], lively: ['Lively', 'រស់រវើក'] }],
+    role: [['Who is working', 'អ្នកកំពុងធ្វើការ'], { cashier: ['Cashier', 'អ្នកគិតលុយ'], waiter: ['Waiter', 'អ្នករត់តុ'], kitchen: ['Kitchen', 'ផ្ទះបាយ'], manager: ['Manager', 'អ្នកគ្រប់គ្រង'] }],
+    touch: [['Buttons', 'ប៊ូតុង'], { normal: ['Normal', 'ធម្មតា'], big: ['Large', 'ធំ'] }], hand: [['Order on the', 'កុម្ម៉ង់នៅខាង'], { left: ['Left', 'ឆ្វេង'], right: ['Right', 'ស្ដាំ'] }],
+    mode: [, { light: ['Light', 'ភ្លឺ'], dark: ['Dark', 'ងងឹត'] }], size: [, { tablet: ['Tablet', 'ថេប្លេត'], counter: ['Counter PC', 'កុំព្យូទ័រ'], phone: ['Phone', 'ទូរស័ព្ទ'], pair: ['Two screens', 'អេក្រង់ 2'] }], lang: [, { en: ['EN', 'EN'], km: ['ខ្មែរ', 'ខ្មែរ'] }],
+    route: [, { login: ['Sign in', 'ចូល'], count: ['Open shift', 'បើកវេន'], tables: ['Tables', 'តុ'], sell: ['Sell', 'លក់'], pay: ['Payment', 'គិតលុយ'], done: ['Paid', 'បង់រួច'], kitchen: ['Kitchen', 'ផ្ទះបាយ'], board: ['Ready board', 'អេក្រង់លេខ'], screen: ['Customer screen', 'អេក្រង់អតិថិជន'], bills: ['Paid bills', 'វិក្កយបត្រ'], close: ['Close shift', 'បិទវេន'], settings: ['This device', 'ឧបករណ៍'] }],
+};
+const PARTS = { sign: [3, 'Sign in', 'ចូលប្រព័ន្ធ', 'login'], nav: [3, 'Menu', 'ម៉ឺនុយ', 'sell'], floor: [3, 'Tables', 'តុ', 'tables'], cats: [3, 'Categories', 'ប្រភេទ', 'sell'], menu: [3, 'Products', 'ទំនិញ', 'sell'], cart: [3, 'Order', 'កុម្ម៉ង់', 'sell'], pay: [3, 'Payment', 'គិតលុយ', 'pay'], kitchen: [3, 'Kitchen', 'ផ្ទះបាយ', 'kitchen'], screen: [3, 'Customer', 'អតិថិជន', 'screen'], paper: [3, 'Receipt', 'វិក្កយបត្រ', 'bills'] };
+const WORDS = {
+    sign: [['Choose your name', 'ជ្រើសឈ្មោះ'], ['PIN only', 'វាយ PIN តែម្ដង'], ['Lock screen with a clock', 'អេក្រង់ចាក់សោ មាននាឡិកា']], nav: [['Across the top', 'នៅខាងលើ'], ['Dark bar on top', 'របារខ្មៅនៅខាងលើ'], ['At the bottom', 'នៅខាងក្រោម']], floor: [['Cards', 'កាត'], ['Plan from above', 'ប្លង់មើលពីលើ'], ['3D room', 'បន្ទប់ 3D']],
+    cats: [['Row of buttons', 'ប៊ូតុងមួយជួរ'], ['At the side', 'នៅចំហៀង'], ['Folders first', 'ថតមុនសិន']], menu: [['Pictures', 'មានរូប'], ['Colour tiles', 'ក្រឡាពណ៌'], ['Rows', 'ជាជួរ']], cart: [['Simple panel', 'ផ្ទាំងធម្មតា'], ['Paper receipt', 'ដូចក្រដាស'], ['Last one large', 'មុខចុងក្រោយធំ']],
+    pay: [['Side by side', 'ទន្ទឹមគ្នា'], ['Step by step', 'មួយជំហានម្ដងៗ'], ['One press', 'ចុចតែម្ដង']], kitchen: [['Tickets', 'សំបុត្រ'], ['Three columns', 'បីជួរឈរ'], ['Totals per dish', 'សរុបតាមម្ហូប']], screen: [['The order', 'បញ្ជីកុម្ម៉ង់'], ['One large total', 'តម្លៃធំ'], ['Poster and order', 'ផ្ទាំងរូប និងកុម្ម៉ង់']], paper: [['Classic', 'ធម្មតា'], ['Black header', 'ក្បាលខ្មៅ'], ['Large number', 'លេខធំ']],
+};
+const SETS = [
+    [['Restaurant', 'ភោជនីយដ្ឋាន'], { trade: 'restaurant', look: 'warm', tone: 'clay', font: 'clear', motion: 'lively', mode: 'light', sign: 1, nav: 1, floor: 3, cats: 1, menu: 1, cart: 1, pay: 1, kitchen: 1, screen: 1, paper: 1 }],
+    [['Fast café', 'កាហ្វេរហ័ស'], { trade: 'cafe', look: 'soft', tone: 'leaf', font: 'friendly', motion: 'lively', mode: 'light', sign: 3, nav: 3, floor: 1, cats: 1, menu: 1, cart: 3, pay: 3, kitchen: 2, screen: 3, paper: 3 }],
+    [['Mini mart', 'ម៉ាត'], { trade: 'mart', look: 'band', tone: 'ocean', font: 'clear', motion: 'calm', mode: 'light', sign: 2, nav: 2, floor: 1, cats: 1, menu: 2, cart: 3, pay: 1, kitchen: 1, screen: 1, paper: 1 }],
+    [['Clothes shop', 'ហាងសម្លៀកបំពាក់'], { trade: 'clothes', look: 'ledger', tone: 'graphite', font: 'paper', motion: 'calm', mode: 'light', sign: 1, nav: 1, floor: 1, cats: 3, menu: 1, cart: 2, pay: 2, kitchen: 1, screen: 2, paper: 2 }],
+    [['Night bar', 'បារពេលយប់'], { trade: 'restaurant', look: 'soft', tone: 'plum', font: 'friendly', motion: 'lively', mode: 'dark', sign: 3, nav: 2, floor: 2, cats: 2, menu: 1, cart: 3, pay: 3, kitchen: 3, screen: 3, paper: 2 }],
+    [['Street food', 'អាហារតាមផ្លូវ'], { trade: 'cafe', look: 'warm', tone: 'teal', font: 'clear', motion: 'lively', mode: 'light', sign: 2, nav: 3, floor: 1, cats: 2, menu: 2, cart: 2, pay: 3, kitchen: 1, screen: 2, paper: 3 }],
+];
+let S = { ...SETS[0][1], lang: 'km', size: 'tablet', route: 'tables', role: 'cashier', touch: 'normal', hand: 'right', photos: 'real' }, live = null;
+const i = () => (S.lang === 'km' ? 1 : 0), say = (en, km) => (S.lang === 'km' ? km : en), send = (m, to = frame) => to.contentWindow?.postMessage({ pos: 1, ...m }, '*');
+const has = (r) => (r === 'tables' ? S.trade === 'restaurant' : ['kitchen', 'board'].includes(r) ? ['restaurant', 'cafe'].includes(S.trade) : true);
+const opts = (k, f = (x) => x[1][i()]) => Object.entries(T[k][1]).filter(([v]) => k !== 'route' || has(v)).map((x) => `<button data-v="${x[0]}" aria-pressed="${S[k] === x[0]}">${f(x)}</button>`).join('');
+const group = (k, c = '', f) => `<fieldset><legend>${T[k][0][i()]}</legend><div class="set ${c}" data-k="${k}">${opts(k, f)}</div></fieldset>`, two = (x) => `${x[1][i()]}<small>${x[1][2 + i()]}</small>`;
+const usable = (k) => (k === 'floor' ? has('tables') : k === 'kitchen' ? has('kitchen') : true);
+function draw() {
+    document.documentElement.lang = S.lang;
+    const p = $('#panel'), y = p.scrollTop, had = document.activeElement?.closest?.('[data-k] [data-v]'), mark = had && [had.closest('[data-k]').dataset.k, had.dataset.v], parts = Object.entries(PARTS).filter(([k]) => usable(k));
+    p.innerHTML = `<div><h1>${say('POS styles', 'ស្ទីល POS')}</h1><p class="hint">${say('A till you can really use: sell, take money, print. Sample data only.', 'ម៉ាស៊ីនលក់ដែលចុចបានពិតៗ៖ លក់ គិតលុយ បោះពុម្ព។ ទិន្នន័យគំរូ។')}</p></div>
+    <fieldset><legend>${say('Ready-made sets', 'ឈុតស្រាប់')}</legend><div class="set pair" data-k="ready">${SETS.map(([n, v], x) => `<button data-v="${x}" aria-pressed="${Object.keys(v).every((k) => v[k] === S[k])}">${n[i()]}</button>`).join('')}</div></fieldset>
+    ${group('trade', 'col', two)}
+    <fieldset><legend>${say('Parts', 'ផ្នែកនីមួយៗ')}</legend>${parts.map(([k, [n, en, km]]) => `<div class="part"><button data-go="${k}">${say(en, km)}</button><div class="set num" data-k="${k}">${Array.from({ length: n }, (_, x) => `<button data-v="${x + 1}" aria-pressed="${S[k] === x + 1}" aria-label="${WORDS[k][x][i()]}" title="${WORDS[k][x][i()]}">${x + 1}</button>`).join('')}</div></div><p class="hint word">${WORDS[k][S[k] - 1][i()]}</p>`).join('')}</fieldset>
+    ${group('look', 'col', two)}${group('tone', 'dots', (x) => `<i style="background:${x[1][2]}"></i>${x[1][i()]}`)}${group('photos')}${group('font')}${group('motion')}${group('role', 'pair')}${group('touch')}${group('hand')}`;
+    for (const k of ['mode', 'size', 'lang', 'route']) $(`main [data-k="${k}"]`).innerHTML = opts(k);
+    $('#play').textContent = say('Replay', 'ចាក់ឡើងវិញ'); $('#tune').textContent = say('Change', 'ប្ដូរ'); $('#done').textContent = say('See the till', 'មើលម៉ាស៊ីនលក់'); $('#copy').textContent = say('Copy my choices', 'ចម្លងជម្រើសខ្ញុំ');
+    $('.cap.a').textContent = say('Cashier', 'អ្នកគិតលុយ'); $('.cap.b').textContent = say('Customer', 'អតិថិជន');
+    p.scrollTop = y;
+    if (mark) document.querySelector(`[data-k="${mark[0]}"] [data-v="${mark[1]}"]`)?.focus({ preventScroll: true });
+}
+function fit() {
+    const W = view.clientWidth, H = view.clientHeight, small = innerWidth <= 860, pair = !small && S.size === 'pair';
+    view.classList.toggle('device', !small); view.classList.toggle('pairview', pair);
+    const put = (el, w, h, box, x, y) => { const s = Math.min(1, box[0] / w, box[1] / h); Object.assign(el.style, { left: '0', width: `${w}px`, height: `${h}px`, transform: `translate(${x + (box[0] - w * s) / 2}px, ${y + (box[1] - h * s) / 2}px) scale(${s})` }); return [x + (box[0] - w * s) / 2, y + (box[1] + h * s) / 2]; };
+    if (small) return Object.assign(frame.style, { left: '0', width: `${W}px`, height: `${H}px`, transform: 'none' });
+    if (!pair) { const [w, h] = { tablet: [1280, 800], counter: [1600, 900], phone: [390, 844] }[S.size]; return put(frame, w, h, [W - 44, H - 44], 22, 22); }
+    const wide = W > H * 1.35, one = wide ? [(W - 78) * 0.58, H - 80] : [W - 50, (H - 116) * 0.56], other = wide ? [(W - 78) * 0.42, H - 80] : [W - 50, (H - 116) * 0.44];
+    const a = put(frame, 1280, 800, one, 26, 24), b = put(cust, 1280, 800, other, wide ? 52 + one[0] : 26, wide ? 24 : 64 + one[1]);
+    [['.cap.a', a], ['.cap.b', b]].forEach(([q, [x, y]]) => Object.assign($(q).style, { left: `${x}px`, top: `${y + 12}px` }));
+}
+const state = () => { const { size, route, ...rest } = S; return rest; };
+const both = (more = {}) => { send({ state: state(), ...more }); if (cust.srcdoc) { send({ state: { ...state(), view: 'screen' } }, cust); if (live) send({ live }, cust); } };
+function set(v, more = {}) { S = { ...S, ...v }; if (S.trade !== 'restaurant' && S.role === 'waiter') S.role = 'cashier'; if (!has('kitchen') && S.role === 'kitchen') S.role = 'cashier'; draw(); second(); fit(); both(more); save(); }
+const save = () => { try { localStorage.setItem('pos-styles', JSON.stringify(S)); } catch {} };
+function second() { if (S.size === 'pair' && !cust.srcdoc) cust.srcdoc = page; }
+const visit = (r) => { S.route = r; draw(); send({ route: r }); };
+document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]'), b = e.target.closest('[data-v]');
+    const show = (k) => { const to = PARTS[k][3]; if (S.route !== to && !(k === 'nav' && !['login', 'board', 'screen'].includes(S.route)) && !(k === 'paper' && S.route === 'done') && !(k === 'screen' && S.size === 'pair')) visit(to); };
+    if (g) { document.body.classList.remove('tune'); return show(g.dataset.go); }
+    if (!b) return;
+    const k = b.closest('[data-k]').dataset.k, v = b.dataset.v;
+    if (k === 'ready') { const to = has(S.route) ? null : 1; set({ ...SETS[v][1], role: 'cashier' }, { replay: 1 }); return visit(S.trade === 'restaurant' ? 'tables' : 'sell'); }
+    if (k === 'route') return visit(v);
+    if (k === 'trade') { set({ trade: v }); return visit(v === 'restaurant' ? 'tables' : 'sell'); }
+    if (k === 'size' && v === 'pair') { set({ size: v }); if (!['sell', 'pay', 'done'].includes(S.route)) visit('sell'); return; }
+    if (PARTS[k]) { set({ [k]: +v }); return show(k); }
+    set({ [k]: v }, k === 'motion' ? { replay: 1 } : {});
+    if (k === 'role') visit(v === 'kitchen' ? 'kitchen' : S.trade === 'restaurant' ? 'tables' : 'sell');
+});
+$('#play').onclick = () => send({ replay: 1 }); $('#tune').onclick = () => document.body.classList.add('tune'); $('#done').onclick = () => document.body.classList.remove('tune');
+addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('tune'); });
+$('#copy').onclick = async (e) => {
+    const b = e.currentTarget, n = (k) => T[k][1][S[k]][0], text = `POS. How we sell: ${n('trade')} · Look: ${n('look')} · Colour: ${n('tone')} · ${n('mode')} · Font: ${n('font')} · Pictures: ${n('photos')} · Animation: ${n('motion')} · Buttons: ${n('touch')} · Order on the ${n('hand').toLowerCase()}\n` + Object.entries(PARTS).filter(([k]) => usable(k)).map(([k, p]) => `${p[1]}: ${S[k]} (${WORDS[k][S[k] - 1][0]})`).join(' · ');
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+    b.textContent = ok ? say('Copied. Paste it in the chat', 'បានចម្លង។ បិទភ្ជាប់ក្នុង chat') : say('Could not copy', 'ចម្លងមិនបាន');
+    setTimeout(draw, 2200);
+};
+addEventListener('message', ({ data: m, source }) => {
+    if (!m?.pos) return;
+    if (source === cust.contentWindow) { if (m.ready) { send({ state: { ...state(), view: 'screen' } }, cust); if (live) send({ live }, cust); } return; }
+    if (m.ready) { send({ state: state() }); send({ route: S.route }); }
+    if (m.live) { live = m.live; if (cust.srcdoc) send({ live }, cust); }
+    if (m.route && m.route !== S.route) { S.route = m.route; draw(); }
+    if (m.set) { S = { ...S, ...Object.fromEntries(Object.entries(m.set).filter(([k]) => k in S)) }; draw(); if (cust.srcdoc) send({ state: { ...state(), view: 'screen' } }, cust); save(); }
+});
+addEventListener('resize', fit);
+try { const old = JSON.parse(localStorage.getItem('pos-styles')); if (old) for (const k in S) if (typeof old[k] === typeof S[k] && (T[k] ? T[k][1][old[k]] : PARTS[k] ? old[k] >= 1 && old[k] <= PARTS[k][0] : true)) S[k] = old[k]; S.role = 'cashier'; S.route = S.trade === 'restaurant' ? 'tables' : 'sell'; } catch {}
+const page = JSON.parse($('#stage').textContent).replace('/*FONTS*/', () => $('#fonts').textContent);
+draw(); second(); fit();
+frame.srcdoc = page;
+</script>
+</body>
+</html>
