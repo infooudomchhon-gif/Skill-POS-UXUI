@@ -68,9 +68,10 @@ async function builds() {
     const dir = mkdtempSync(join(tmpdir(), 'pos-build-')), { T, PARTS, SETS, WORDS } = choices(), said = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
     try {
         is('the text of the preview is understood', readChoices('POS. How we sell: Café · Look: Soft · Colour: Teal · Dark · Order on the left · Sign in: 2 (PIN only) · Menu: 3 (List)'), { trade: 'cafe', look: 'soft', tone: 'teal', mode: 'dark', hand: 'left', sign: 2, nav: 3 });
-        for (const k of ['trade', 'look', 'tone', 'font', 'photos', 'motion', 'touch']) for (const [v, w] of Object.entries(T[k][1])) { const name = { trade: 'How we sell', look: 'Look', tone: 'Colour', font: 'Font', photos: 'Pictures', motion: 'Animation', touch: 'Buttons' }[k]; is(`choice ${name}: ${w[0]}`, readChoices(`${name}: ${w[0]}`), { [k]: v }); }
+        for (const k of ['trade', 'look', 'tone', 'font', 'photos', 'motion', 'fly', 'touch']) for (const [v, w] of Object.entries(T[k][1])) { const name = { trade: 'How we sell', look: 'Look', tone: 'Colour', font: 'Font', photos: 'Pictures', motion: 'Animation', fly: 'Flies to the order', touch: 'Buttons' }[k]; is(`choice ${name}: ${w[0]}`, readChoices(`${name}: ${w[0]}`), { [k]: v }); }
         for (const [k, [n, en]] of Object.entries(PARTS)) is(`choice ${en}`, readChoices(`${en}: ${n}`), { [k]: n });
         is('an unknown choice is told', said(() => readChoices('Look: Shiny')).includes('Shiny'));
+        { const old = create({ set: 1 }); old.choices.fly = undefined; is('a till from before the dot still builds', problems(old), []); old.choices.fly = 'bird'; is('an unknown flight is refused', problems(old).length, 1); }
         SETS.forEach((_, i) => is(`set ${i + 1} is sound`, problems(create({ set: i + 1 })), []));
         for (const trade of Object.keys(samples().TRADES)) { const j = create({ trade }); is(`${trade}: sound`, problems(j), []); is(`${trade}: written and read again`, JSON.parse(written(j)), j); is(`${trade}: says what is sample`, stillSample(j).length >= 5); }
         const j = create({ trade: 'restaurant' }), with_ = (f) => { const x = structuredClone(j); f(x); return problems(x); };
@@ -94,16 +95,17 @@ async function builds() {
     } finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} } // the folder made above
 }
 
-/* ---------- the picture that flies into the order, frame by frame ---------- */
+/* ---------- the picture or the dot that flies into the order, frame by frame ---------- */
 async function flies() {
     const b = await till();
-    for (const [st, size] of [[{ trade: 'mart', cart: 3 }, [1280, 800]], [{ trade: 'mart', cart: 1 }, [1280, 800]], [{ trade: 'cafe', cart: 1 }, [1280, 800]], [{ trade: 'mart', cart: 1, hand: 'left' }, [1280, 800]], [{ trade: 'mart', cart: 1 }, [390, 844, true]]]) {
+    for (const [st, size] of [[{ trade: 'mart', cart: 3 }, [1280, 800]], [{ trade: 'mart', cart: 1 }, [1280, 800]], [{ trade: 'cafe', cart: 1 }, [1280, 800]], [{ trade: 'mart', cart: 1, hand: 'left' }, [1280, 800]], [{ trade: 'mart', cart: 1 }, [390, 844, true]]].flatMap(([st, size]) => ['picture', 'dot'].map((fly) => [{ ...st, fly }, size])).concat([[{ trade: 'cafe', cart: 2, menu: 2, fly: 'dot' }, [1280, 800]]])) {
         await b.size(...size);
         const r = await b.run(`put({...${JSON.stringify(st)},motion:'lively'},'sell');await new Promise(r=>setTimeout(r,900));
-            const e=[...document.querySelectorAll('.item')].find(x=>{const it=item(+x.dataset.arg);return !it.opts?.length&&!it.kg&&!it.out});const p=e.querySelector('.pic').getBoundingClientRect(),from=[p.x+p.width/2,p.y+p.height/2];e.click();
+            const e=[...document.querySelectorAll('.item')].find(x=>{const it=item(+x.dataset.arg);return !it.opts?.length&&!it.kg&&!it.out});const p=(e.querySelector('.pic')??e).getBoundingClientRect(),from=[p.x+p.width/2,p.y+p.height/2];e.click();
+            const shown=document.querySelector('.fly i'),seen=!shown?'nothing':shown.querySelector('.pic')?'picture':shown.offsetWidth<=24&&!shown.childNodes.length?'dot':'other';
             const mid=(x)=>{const q=x.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]},way=[],t0=performance.now();while(document.querySelector('.fly')&&performance.now()-t0<1500){way.push(mid(document.querySelector('.fly i')));await new Promise(requestAnimationFrame)}
-            const g=landing().getBoundingClientRect();return {from,way,goal:[g.x,g.y,g.right,g.bottom],landed:!!document.querySelector('.landed')}`);
-        const a = r.way[0] ?? [-999, 0], z = r.way.at(-1) ?? [-999, 0]; is(`flies from the product to the line: ${JSON.stringify(st)} ${size[0]}`, [Math.hypot(a[0] - r.from[0], a[1] - r.from[1]) < 45, z[0] >= r.goal[0] - 25 && z[0] <= r.goal[2] + 25 && z[1] >= r.goal[1] - 45 && z[1] <= r.goal[3] + 45, r.landed], [true, true, true]);
+            const g=landing().getBoundingClientRect();return {from,way,seen,goal:[g.x,g.y,g.right,g.bottom],landed:!!document.querySelector('.landed')}`);
+        const a = r.way[0] ?? [-999, 0], z = r.way.at(-1) ?? [-999, 0]; is(`flies from the product to the line: ${JSON.stringify(st)} ${size[0]}`, [Math.hypot(a[0] - r.from[0], a[1] - r.from[1]) < 45, z[0] >= r.goal[0] - 25 && z[0] <= r.goal[2] + 25 && z[1] >= r.goal[1] - 45 && z[1] <= r.goal[3] + 45, r.landed, r.seen], [true, true, true, st.fly]);
     }
     await b.close();
 }

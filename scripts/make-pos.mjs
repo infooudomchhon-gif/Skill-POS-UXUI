@@ -8,7 +8,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { APP, CSS, JS, SKILL, choices, fonts, forms, icons, photos, read, samples, slug } from './lib/app.mjs';
 
-const LOOKS = ['look', 'tone', 'mode', 'font', 'motion', 'photos', 'touch', 'hand'], ROLES = ['cashier', 'waiter', 'kitchen', 'manager'], WAYS = ['tables', 'quick', 'scan'], PICTURE = /^[\w./-]+\.(webp|jpe?g|png|svg|avif)$/i;
+const LOOKS = ['look', 'tone', 'mode', 'font', 'motion', 'fly', 'photos', 'touch', 'hand'], ROLES = ['cashier', 'waiter', 'kitchen', 'manager'], WAYS = ['tables', 'quick', 'scan'], PICTURE = /^[\w./-]+\.(webp|jpe?g|png|svg|avif)$/i;
 const stop = (text) => { throw Object.assign(new Error(text), { told: true }); }, one = (list) => list.join(', ');
 const cents = (v) => Math.round(v * 100), money = (c) => c / 100;
 
@@ -17,7 +17,7 @@ const cents = (v) => Math.round(v * 100), money = (c) => c / 100;
 export function readChoices(text) {
     const { T, PARTS } = choices(), out = {}, parts = text.replace(/^\s*POS\.\s*/i, '').split(/[·\n]/).map((x) => x.trim()).filter(Boolean), unknown = [];
     const find = (k, word) => Object.keys(T[k][1]).find((v) => T[k][1][v][0].toLowerCase() === word.toLowerCase() || v === word.toLowerCase());
-    const names = { 'how we sell': 'trade', look: 'look', colour: 'tone', color: 'tone', font: 'font', pictures: 'photos', animation: 'motion', buttons: 'touch' };
+    const names = { 'how we sell': 'trade', look: 'look', colour: 'tone', color: 'tone', font: 'font', pictures: 'photos', animation: 'motion', 'flies to the order': 'fly', buttons: 'touch' };
     for (const p of parts) {
         const [label, value = ''] = p.split(/:\s*/), part = Object.keys(PARTS).find((k) => PARTS[k][1].toLowerCase() === label.toLowerCase()), group = names[label.toLowerCase()], n = parseInt(value, 10), side = p.match(/^order on the (left|right)$/i);
         if (part && n >= 1 && n <= PARTS[part][0]) out[part] = n;
@@ -32,7 +32,7 @@ export function readChoices(text) {
 export function create({ choices: text, set, trade, name, langs = ['en', 'km'] }) {
     const S = samples(), { SETS } = choices(); set ??= Math.max(0, SETS.findIndex((x) => x[1].trade === trade)) + 1;
     const base = SETS[set - 1]?.[1] ?? stop(`--set is a number from 1 to ${SETS.length}`);
-    const { trade: own, ...look } = { photos: 'real', touch: 'normal', hand: 'right', ...base, ...(text && readChoices(text)) }, key = trade ?? own, t = S.TRADES[key] ?? stop(`--trade is one of: ${one(Object.keys(S.TRADES))}`), have = photos();
+    const { trade: own, ...look } = { photos: 'real', fly: 'picture', touch: 'normal', hand: 'right', ...base, ...(text && readChoices(text)) }, key = trade ?? own, t = S.TRADES[key] ?? stop(`--trade is one of: ${one(Object.keys(S.TRADES))}`), have = photos();
     const used = [...new Set(t.items.flatMap((i) => i.opts))];
     return {
         choices: look, langs, api: '', name: name ? [name, name] : t.name, icon: t.icon, logo: '', way: t.way, kitchen: !!t.kitchen,
@@ -74,7 +74,8 @@ export function problems(j, folder = '') {
     const file = (v, at) => { if (!v) return; if (!PICTURE.test(v) || v.includes('..') || v.startsWith('/')) add(`${at}: "${v}" is not a picture file inside the folder (webp, jpg, png, svg, avif; letters without accents, no spaces)`); else if (folder && !existsSync(join(folder, v))) add(`${at}: ${v} was not found in ${folder}`); };
     const price = (v, at) => { if (typeof v !== 'number' || v < 0 || v > 1e6 || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6) add(`${at} is a price with at most two decimals, such as 3.5`); };
     if (/[<>]/.test(JSON.stringify(j))) add('Text may not hold < or >');
-    for (const k of LOOKS) if (!T[k][1][j.choices?.[k]] && !(k === 'tone' && /^#[0-9a-f]{6}$/i.test(j.choices?.tone))) add(`choices.${k} is one of: ${one(Object.keys(T[k][1]))}${k === 'tone' ? ', or your own colour such as "#1a5fb4"' : ''}`);
+    // "fly" is newer than the first tills: without it the picture flies.
+    for (const k of LOOKS) if (!(k === 'fly' && j.choices?.fly === undefined) && !T[k][1][j.choices?.[k]] && !(k === 'tone' && /^#[0-9a-f]{6}$/i.test(j.choices?.tone))) add(`choices.${k} is one of: ${one(Object.keys(T[k][1]))}${k === 'tone' ? ', or your own colour such as "#1a5fb4"' : ''}`);
     for (const [k, [n]] of Object.entries(PARTS)) if (!(Number.isInteger(j.choices?.[k]) && j.choices[k] >= 1 && j.choices[k] <= n)) add(`choices.${k} is a number from 1 to ${n}`);
     if (!j.langs?.length || j.langs.some((l) => !['en', 'km'].includes(l))) add('langs holds "en", "km" or both');
     if (!WAYS.includes(j.way)) add(`way is one of: ${one(WAYS)}`);

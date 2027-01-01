@@ -1,6 +1,6 @@
 // Language, money, orders and the small parts every screen uses.
 const $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
-let S = { trade: 'restaurant', look: 'warm', tone: 'clay', mode: 'light', font: 'clear', motion: 'lively', lang: 'en', role: 'cashier', nav: 1, sign: 1, floor: 1, cats: 1, menu: 1, cart: 1, pay: 1, kitchen: 1, screen: 1, paper: 1, hand: 'right', touch: 'normal', view: 'till', sound: 'on', photos: 'real', roll: 80, who: '' };
+let S = { trade: 'restaurant', look: 'warm', tone: 'clay', mode: 'light', font: 'clear', motion: 'lively', fly: 'picture', lang: 'en', role: 'cashier', nav: 1, sign: 1, floor: 1, cats: 1, menu: 1, cart: 1, pay: 1, kitchen: 1, screen: 1, paper: 1, hand: 'right', touch: 'normal', view: 'till', sound: 'on', photos: 'real', roll: 80, who: '' };
 const KEPT = ['lang', 'mode', 'hand', 'touch', 'sound', 'roll']; // what one device remembers for itself
 if (!POS.preview) {
     Object.assign(S, POS.choices, { trade: Object.keys(TRADES)[0], lang: POS.langs[0], view: /[?&]screen\b/.test(location.search) ? 'screen' : 'till' });

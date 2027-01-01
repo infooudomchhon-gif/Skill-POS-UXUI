@@ -36,6 +36,7 @@ const T = {
     photos: [['Pictures', 'រូបភាព'], { real: ['Photos', 'រូបថតពិត'], drawn: ['Drawings', 'រូបគំនូរ'] }],
     font: [['Font', 'អក្សរ'], { clear: ['Clear', 'ច្បាស់'], friendly: ['Friendly', 'រាក់ទាក់'], paper: ['Paper', 'ដូចសៀវភៅ'] }],
     motion: [['Animation', 'Animation'], { off: ['None', 'គ្មាន'], calm: ['Calm', 'ស្ងប់'], lively: ['Lively', 'រស់រវើក'] }],
+    fly: [['Flies to the order', 'អ្វីហោះចូលកុម្ម៉ង់'], { picture: ['Picture', 'រូបភាព'], dot: ['Dot', 'ចំណុច'] }],
     role: [['Who is working', 'អ្នកកំពុងធ្វើការ'], { cashier: ['Cashier', 'អ្នកគិតលុយ'], waiter: ['Waiter', 'អ្នករត់តុ'], kitchen: ['Kitchen', 'ផ្ទះបាយ'], manager: ['Manager', 'អ្នកគ្រប់គ្រង'] }],
     touch: [['Buttons', 'ប៊ូតុង'], { normal: ['Normal', 'ធម្មតា'], big: ['Large', 'ធំ'] }], hand: [['Order on the', 'កុម្ម៉ង់នៅខាង'], { left: ['Left', 'ឆ្វេង'], right: ['Right', 'ស្ដាំ'] }],
     mode: [, { light: ['Light', 'ភ្លឺ'], dark: ['Dark', 'ងងឹត'] }], size: [, { tablet: ['Tablet', 'ថេប្លេត'], counter: ['Counter PC', 'កុំព្យូទ័រ'], phone: ['Phone', 'ទូរស័ព្ទ'], pair: ['Two screens', 'អេក្រង់ 2'] }], lang: [, { en: ['EN', 'EN'], km: ['ខ្មែរ', 'ខ្មែរ'] }],
@@ -55,7 +56,7 @@ const SETS = [
     [['Night bar', 'បារពេលយប់'], { trade: 'restaurant', look: 'soft', tone: 'plum', font: 'friendly', motion: 'lively', mode: 'dark', sign: 3, nav: 2, floor: 2, cats: 2, menu: 1, cart: 3, pay: 3, kitchen: 3, screen: 3, paper: 2 }],
     [['Street food', 'អាហារតាមផ្លូវ'], { trade: 'cafe', look: 'warm', tone: 'teal', font: 'clear', motion: 'lively', mode: 'light', sign: 2, nav: 3, floor: 1, cats: 2, menu: 2, cart: 2, pay: 3, kitchen: 1, screen: 2, paper: 3 }],
 ];
-let S = { ...SETS[0][1], lang: 'km', size: 'tablet', route: 'tables', role: 'cashier', touch: 'normal', hand: 'right', photos: 'real' }, live = null;
+let S = { ...SETS[0][1], lang: 'km', size: 'tablet', route: 'tables', role: 'cashier', touch: 'normal', hand: 'right', photos: 'real', fly: 'picture' }, live = null;
 const i = () => (S.lang === 'km' ? 1 : 0), say = (en, km) => (S.lang === 'km' ? km : en), send = (m, to = frame) => to.contentWindow?.postMessage({ pos: 1, ...m }, '*');
 const has = (r) => (r === 'tables' ? S.trade === 'restaurant' : ['kitchen', 'board'].includes(r) ? ['restaurant', 'cafe'].includes(S.trade) : true);
 const opts = (k, f = (x) => x[1][i()]) => Object.entries(T[k][1]).filter(([v]) => k !== 'route' || has(v)).map((x) => `<button data-v="${x[0]}" aria-pressed="${S[k] === x[0]}">${f(x)}</button>`).join('');
@@ -68,7 +69,7 @@ function draw() {
     <fieldset><legend>${say('Ready-made sets', 'ឈុតស្រាប់')}</legend><div class="set pair" data-k="ready">${SETS.map(([n, v], x) => `<button data-v="${x}" aria-pressed="${Object.keys(v).every((k) => v[k] === S[k])}">${n[i()]}</button>`).join('')}</div></fieldset>
     ${group('trade', 'col', two)}
     <fieldset><legend>${say('Parts', 'ផ្នែកនីមួយៗ')}</legend>${parts.map(([k, [n, en, km]]) => `<div class="part"><button data-go="${k}">${say(en, km)}</button><div class="set num" data-k="${k}">${Array.from({ length: n }, (_, x) => `<button data-v="${x + 1}" aria-pressed="${S[k] === x + 1}" aria-label="${WORDS[k][x][i()]}" title="${WORDS[k][x][i()]}">${x + 1}</button>`).join('')}</div></div><p class="hint word">${WORDS[k][S[k] - 1][i()]}</p>`).join('')}</fieldset>
-    ${group('look', 'col', two)}${group('tone', 'dots', (x) => `<i style="background:${x[1][2]}"></i>${x[1][i()]}`)}${group('photos')}${group('font')}${group('motion')}${group('role', 'pair')}${group('touch')}${group('hand')}`;
+    ${group('look', 'col', two)}${group('tone', 'dots', (x) => `<i style="background:${x[1][2]}"></i>${x[1][i()]}`)}${group('photos')}${group('font')}${group('motion')}${S.motion === 'lively' ? group('fly') : ''}${group('role', 'pair')}${group('touch')}${group('hand')}`;
     for (const k of ['mode', 'size', 'lang', 'route']) $(`main [data-k="${k}"]`).innerHTML = opts(k);
     $('#play').textContent = say('Replay', 'ចាក់ឡើងវិញ'); $('#tune').textContent = say('Change', 'ប្ដូរ'); $('#done').textContent = say('See the till', 'មើលម៉ាស៊ីនលក់'); $('#copy').textContent = say('Copy my choices', 'ចម្លងជម្រើសខ្ញុំ');
     $('.cap.a').textContent = say('Cashier', 'អ្នកគិតលុយ'); $('.cap.b').textContent = say('Customer', 'អតិថិជន');
@@ -102,13 +103,14 @@ document.addEventListener('click', (e) => {
     if (k === 'trade') { set({ trade: v }); return visit(v === 'restaurant' ? 'tables' : 'sell'); }
     if (k === 'size' && v === 'pair') { set({ size: v }); if (!['sell', 'pay', 'done'].includes(S.route)) visit('sell'); return; }
     if (PARTS[k]) { set({ [k]: +v }); return show(k); }
+    if (k === 'fly') { set({ fly: v, ...(S.role === 'kitchen' && { role: 'cashier' }) }); if (S.route !== 'sell') visit('sell'); document.body.classList.remove('tune'); return send({ tryfly: 1 }); } // and shows it once
     set({ [k]: v }, k === 'motion' ? { replay: 1 } : {});
     if (k === 'role') visit(v === 'kitchen' ? 'kitchen' : S.trade === 'restaurant' ? 'tables' : 'sell');
 });
 $('#play').onclick = () => send({ replay: 1 }); $('#tune').onclick = () => document.body.classList.add('tune'); $('#done').onclick = () => document.body.classList.remove('tune');
 addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('tune'); });
 $('#copy').onclick = async (e) => {
-    const b = e.currentTarget, n = (k) => T[k][1][S[k]][0], text = `POS. How we sell: ${n('trade')} · Look: ${n('look')} · Colour: ${n('tone')} · ${n('mode')} · Font: ${n('font')} · Pictures: ${n('photos')} · Animation: ${n('motion')} · Buttons: ${n('touch')} · Order on the ${n('hand').toLowerCase()}\n` + Object.entries(PARTS).filter(([k]) => usable(k)).map(([k, p]) => `${p[1]}: ${S[k]} (${WORDS[k][S[k] - 1][0]})`).join(' · ');
+    const b = e.currentTarget, n = (k) => T[k][1][S[k]][0], text = `POS. How we sell: ${n('trade')} · Look: ${n('look')} · Colour: ${n('tone')} · ${n('mode')} · Font: ${n('font')} · Pictures: ${n('photos')} · Animation: ${n('motion')}${S.motion === 'lively' ? ` · Flies to the order: ${n('fly')}` : ''} · Buttons: ${n('touch')} · Order on the ${n('hand').toLowerCase()}\n` + Object.entries(PARTS).filter(([k]) => usable(k)).map(([k, p]) => `${p[1]}: ${S[k]} (${WORDS[k][S[k] - 1][0]})`).join(' · ');
     let ok = true;
     try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
     b.textContent = ok ? say('Copied. Paste it in the chat', 'បានចម្លង។ បិទភ្ជាប់ក្នុង chat') : say('Could not copy', 'ចម្លងមិនបាន');

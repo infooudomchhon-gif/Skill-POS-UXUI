@@ -46,6 +46,7 @@ Everything here can be tried in `assets/preview.html`. The words are the ones **
 | `font` | `clear` Inter, `friendly` Figtree, `paper` Source Sans; each with a Khmer font |
 | `photos` | `real` photos, `drawn` small drawings |
 | `motion` | `off`, `calm`, `lively` |
+| `fly` | What flies from the product to the order, only with `lively`: `picture` the product itself, `dot` one small dot in the brand colour. The dot is calmer, and right for tiles without pictures |
 | `touch` | `normal`, `big` for gloves and small tablets |
 | `hand` | `right`, `left`: the side of the order |
 

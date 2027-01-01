@@ -200,6 +200,8 @@ if (POS.preview) addEventListener('message', ({ data: m, source }) => {
     if (m.live) { const was = live.st; live = m.live; render(was !== live.st); }
     if (m.route) visit(m.route, m.empty);
     if (m.replay && !m.state) render(true);
+    // Presses one simple product, so the chosen flight is seen at once.
+    if (m.tryfly) setTimeout(() => $$('.item').find((x) => { const it = item(+x.dataset.arg); return it && !it.opts?.length && !it.kg && !lacks(it, 1 + (cur()?.lines.find((l) => l.id === it.id)?.qty ?? 0)); })?.click(), 500);
 });
 // Opens a screen for the panel. A screen needs somebody who may see it and an order to show.
 function visit(route) {

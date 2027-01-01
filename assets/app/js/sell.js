@@ -89,7 +89,7 @@ function add(id, from, qty = 1) {
     const start = spot(from?.querySelector('.pic') ?? from);
     addLine(need(), mk(id, qty)); beep(); render(); fly(start, it);
 }
-// The picture flies from the product to its line in the order. Measure the start before render(): afterwards the pressed button is gone.
+// The picture, or only a dot (S.fly), flies from the product to its line in the order. Measure the start before render(): afterwards the pressed button is gone.
 const spot = (e) => { const r = e?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.min(r.width, r.height, 104) } : null; };
 const landing = () => $(isPhone() ? '.cart-bar em' : '.cart .is-new');
 function fly(a, it) {
@@ -99,11 +99,11 @@ function fly(a, it) {
     const box = to.getBoundingClientRect(), pic = to.querySelector('.pic')?.getBoundingClientRect();
     const b = pic ? { x: pic.left + pic.width / 2, y: pic.top + pic.height / 2 } : { x: box.left + Math.min(30, box.width / 2), y: box.top + box.height / 2 };
     const far = Math.hypot(b.x - a.x, b.y - a.y), time = Math.max(400, Math.min(640, 340 + far * 0.34)), top = Math.max(a.size / 2 + 6, Math.min(a.y, b.y) - Math.min(84, 26 + far * 0.1));
-    const el = document.createElement('span');
-    el.className = 'fly'; el.style.setProperty('--size', `${a.size}px`); el.innerHTML = `<i>${picture(it.pic)}</i>`; document.body.append(el);
+    const el = document.createElement('span'), dot = S.fly === 'dot', [s0, s1, s2] = dot ? [0.5, 1.15, 0.7] : [0.92, 0.86, pic ? 0.8 : 0.36];
+    el.className = dot ? 'fly dot' : 'fly'; if (!dot) el.style.setProperty('--size', `${a.size}px`); el.innerHTML = `<i>${dot ? '' : picture(it.pic)}</i>`; document.body.append(el);
     // Two movements at once make the curve: evenly sideways, up and then down.
     el.animate([{ transform: `translateX(${a.x}px)` }, { transform: `translateX(${b.x}px)` }], { duration: time, easing: 'cubic-bezier(.35, .05, .6, 1)', fill: 'forwards' });
-    el.firstChild.animate([{ transform: `translateY(${a.y}px) scale(.92)`, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: `translateY(${top}px) scale(.86)`, offset: 0.4, easing: 'cubic-bezier(.55, 0, .75, .5)' }, { transform: `translateY(${b.y}px) scale(${pic ? 0.8 : 0.36})` }], { duration: time, fill: 'forwards' })
+    el.firstChild.animate([{ transform: `translateY(${a.y}px) scale(${s0})`, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: `translateY(${top}px) scale(${s1})`, offset: 0.4, easing: 'cubic-bezier(.55, 0, .75, .5)' }, { transform: `translateY(${b.y}px) scale(${s2})` }], { duration: time, fill: 'forwards' })
         .onfinish = () => { el.remove(); landing()?.classList.add('landed'); };
 }
 function scan(text) {

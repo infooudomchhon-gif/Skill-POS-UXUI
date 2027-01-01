@@ -12,7 +12,7 @@ export async function till(w = 1280, h = 800, phone = false) {
     const b = await open(pathToFileURL(file).href, w, h), end = b.close; if (phone) await b.size(w, h, true);
     b.close = async () => { await end(); try { rmSync(dir, { recursive: true, force: true }); } catch {} };
     await b.run(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'probe.js'), 'utf8') + `
-window.put=(st,route,code)=>{ shut(); Store.on=false; Store.state='start'; Object.keys(DAY).forEach(k=>delete DAY[k]); Object.assign(S,{trade:'restaurant',look:'warm',tone:'clay',mode:'light',font:'clear',motion:'off',lang:'en',role:'cashier',nav:1,sign:1,floor:1,cats:1,menu:1,cart:1,pay:1,kitchen:1,screen:1,paper:1,touch:'normal',hand:'right',sound:'off',roll:80,view:'till'},st); load(); visit(route); if(code) (0,eval)(code); }`);
+window.put=(st,route,code)=>{ shut(); Store.on=false; Store.state='start'; Object.keys(DAY).forEach(k=>delete DAY[k]); Object.assign(S,{trade:'restaurant',look:'warm',tone:'clay',mode:'light',font:'clear',motion:'off',fly:'picture',lang:'en',role:'cashier',nav:1,sign:1,floor:1,cats:1,menu:1,cart:1,pay:1,kitchen:1,screen:1,paper:1,touch:'normal',hand:'right',sound:'off',roll:80,view:'till'},st); load(); visit(route); if(code) (0,eval)(code); }`);
     return b;
 }
 
